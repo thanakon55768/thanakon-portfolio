@@ -150,9 +150,11 @@ canvas.width=canvas.height=940
 ctx.translate(470,470)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let x=0,y=0,angle=0,last=0
-$('#home').onpointermove=e=>{
-  x=(e.clientX/innerWidth-.5)*.8
-  y=(e.clientY/innerHeight-.5)*.8
+let inView=false
+$('#about').onpointermove=e=>{
+  const rect=e.currentTarget.getBoundingClientRect()
+  x=((e.clientX-rect.left)/rect.width-.5)*.8
+  y=((e.clientY-rect.top)/rect.height-.5)*.8
 }
 function draw(time){
   if(time-last>32||!last){
@@ -175,11 +177,16 @@ function draw(time){
       ctx.stroke()
     }
   }
-  if(!motion.matches&&window.scrollY<innerHeight)frame=requestAnimationFrame(draw)
+  if(!motion.matches&&inView)frame=requestAnimationFrame(draw)
   else frame=0
 }
 let frame=requestAnimationFrame(draw)
 function restart(){if(!frame)frame=requestAnimationFrame(draw)}
-window.addEventListener('scroll',restart,{passive:true})
+if('IntersectionObserver' in window){
+  new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting
+    if(inView) restart()
+  }).observe(canvas)
+}else inView=true
 motion.onchange=restart
 window.addEventListener('resize',active)
